@@ -5,19 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>WhatsApp Ultimate Chat Decoder</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', -apple-system, sans-serif; }
         body { background-color: #d1d5db; min-height: 100vh; padding: 10px; display: flex; flex-direction: column; align-items: center; }
         
-        /* Chat Frame - Full Screen Layout */
         .chat-frame { 
             width: 100%; 
             max-width: 600px; 
             height: 88vh; 
-            /* Pure Authentic WhatsApp Background Tint (No Ugly Square Boxes) */
             background-color: #efeae2; 
             border-radius: 20px; 
             box-shadow: 0 10px 25px rgba(0,0,0,0.2); 
@@ -27,7 +24,6 @@
             border: 1px solid #bbb; 
         }
         
-        /* Header Design */
         .chat-header { 
             background: #075e54; 
             color: white; 
@@ -42,13 +38,12 @@
             z-index: 100; 
             box-shadow: 0 2px 5px rgba(0,0,0,0.15); 
         }
-        .header-left { display: flex; align-items: center; gap: 12px; }
+        .header-left { display: flex; align-items: center; gap: 12px; max-width: 80%; }
+        #chat-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         
-        /* Delete Button Click Animation */
         .btn-delete { color: #ff6b6b; cursor: pointer; padding: 5px; transition: transform 0.1s ease, opacity 0.1s; }
         .btn-delete:active { transform: scale(0.8); opacity: 0.7; }
         
-        /* Chat Messages Scroll Area */
         .chat-body { 
             flex: 1; 
             overflow-y: auto; 
@@ -59,23 +54,28 @@
             scroll-behavior: smooth; 
         }
         
-        /* Message Bubbles WhatsApp Style */
-        .msg { max-width: 80%; padding: 8px 14px 22px 14px; border-radius: 8px; font-size: 14.5px; position: relative; line-height: 1.4; word-wrap: break-word; box-shadow: 0 1px 2px rgba(0,0,0,0.12); display: block; color: #000000 !important; }
+        .msg { max-width: 85%; padding: 8px 14px 22px 14px; border-radius: 8px; font-size: 14.5px; position: relative; line-height: 1.4; word-wrap: break-word; box-shadow: 0 1px 2px rgba(0,0,0,0.12); display: block; color: #000000 !important; white-space: pre-wrap; }
         .msg.incoming { background: #ffffff !important; align-self: flex-start; border-top-left-radius: 0; }
         .msg.outgoing { background: #e7ffdb !important; align-self: flex-end; border-top-right-radius: 0; }
         
         .sender-name { font-size: 11px; font-weight: bold; color: #35a661 !important; margin-bottom: 3px; display: block; }
         .msg.outgoing .sender-name { color: #4f772d !important; }
-        .msg-time { font-size: 9.5px; color: #666666 !important; position: absolute; bottom: 4px; right: 10px; }
+        .msg-time { font-size: 9.5px; color: #666666 !important; position: absolute; bottom: 4px; right: 10px; white-space: nowrap; }
+        
+        /* WHATSAPP SPECIFIC STYLES BY NOORAIN */
         .system-msg { background: #e1f3fb !important; color: #4a4a4a !important; font-size: 12px; padding: 6px 14px; border-radius: 7px; align-self: center; text-align: center; margin: 5px 0; max-width: 92%; line-height: 1.3; box-shadow: 0 1px 1px rgba(0,0,0,0.05); }
+        
+        .call-msg-box { background: #fff3cd !important; border: 1px dashed #ffeeba; color: #856404 !important; font-size: 13px; padding: 8px 15px; border-radius: 10px; align-self: center; text-align: center; margin: 4px 0; max-width: 85%; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        
+        .deleted-text { color: #868e96 !important; font-style: italic; display: inline-flex; align-items: center; gap: 5px; }
+        
+        .image-placeholder-box { display: inline-flex; align-items: center; gap: 8px; background: rgba(0, 0, 0, 0.06); border: 1px solid rgba(0,0,0,0.1); padding: 6px 12px; border-radius: 6px; font-weight: bold; font-size: 13.5px; margin-top: 2px; color: #495057; }
 
-        /* Controls Area */
         .bottom-controls { width: 100%; max-width: 600px; padding: 12px 5px; text-align: center; }
         .status-loading { color: #4b5563; font-size: 13.5px; font-weight: bold; margin-bottom: 8px; }
         
         .btn-group { display: flex; gap: 12px; justify-content: center; width: 100%; }
         
-        /* Button Touch Animations */
         .btn { 
             border: none; 
             padding: 14px 15px; 
@@ -90,19 +90,14 @@
             color: white; 
             flex: 1; 
             box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
-            transition: transform 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.1s;
+            transition: transform 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
-        .btn:active { 
-            transform: scale(0.93); 
-            box-shadow: 0 2px 3px rgba(0,0,0,0.2); 
-        }
-        
+        .btn:active { transform: scale(0.93); }
         .btn-pdf { background: linear-gradient(135deg, #00b4db, #0083b0); }
         .btn-zip { background: linear-gradient(135deg, #11998e, #38ef7d); }
         
         #file-input { display: none; }
 
-        /* PlayStore Style Loading Overlay Screen */
         .loading-overlay {
             position: fixed;
             top: 0; left: 0; width: 100%; height: 100%;
@@ -115,58 +110,29 @@
             color: white;
             font-size: 16px;
             font-weight: bold;
-            letter-spacing: 0.5px;
         }
         .spinner {
             width: 50px;
             height: 50px;
             border: 5px solid rgba(255,255,255,0.2);
             border-radius: 50%;
-            border-top-color: #34a853; /* PlayStore Green Accent */
+            border-top-color: #34a853; 
             animation: spin 0.8s linear infinite;
             margin-bottom: 15px;
         }
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
+        @keyframes spin { to { transform: rotate(360deg); } }
 
-        /* Print Specific Styling */
         @media print {
             body, html { background: #efeae2 !important; padding: 0 !important; height: auto !important; min-height: auto !important; }
             .bottom-controls, .loading-overlay { display: none !important; } 
-            .chat-frame { 
-                width: 100% !important; 
-                max-width: 100% !important; 
-                height: auto !important; 
-                overflow: visible !important; 
-                border: none !important; 
-                box-shadow: none !important; 
-                border-radius: 0 !important;
-                background-color: #efeae2 !important;
-                background-image: none !important;
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-            }
-            .chat-body { 
-                overflow: visible !important; 
-                height: auto !important; 
-                max-height: none !important; 
-                display: flex !important;
-                flex-direction: column !important;
-                padding: 15px !important;
-            }
+            .chat-frame { width: 100% !important; max-width: 100% !important; height: auto !important; overflow: visible !important; border: none !important; box-shadow: none !important; border-radius: 0 !important; background-color: #efeae2 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            .chat-body { overflow: visible !important; height: auto !important; max-height: none !important; display: flex !important; flex-direction: column !important; padding: 15px !important; }
             .chat-header { position: relative !important; background: #075e54 !important; color: white !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             .btn-delete { display: none !important; }
-            .msg { 
-                page-break-inside: avoid !important; 
-                break-inside: avoid !important; 
-                display: block !important;
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important; 
-            }
+            .msg { page-break-inside: avoid !important; break-inside: avoid !important; display: block !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             .msg.incoming { background: #ffffff !important; color: #000000 !important; }
             .msg.outgoing { background: #e7ffdb !important; color: #000000 !important; }
-            .system-msg { background: #e1f3fb !important; color: #4a4a4a !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            .system-msg, .call-msg-box { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         }
     </style>
 </head>
@@ -226,9 +192,7 @@
                     const arrayBuffer = e.target.result;
                     JSZip.loadAsync(arrayBuffer).then(function(zip) {
                         let chatFileKey = Object.keys(zip.files).find(name => name.toLowerCase().endsWith('.txt'));
-                        if (!chatFileKey) {
-                            throw new Error("No .txt file found inside zip container!");
-                        }
+                        if (!chatFileKey) throw new Error("No .txt file found inside zip container!");
                         return zip.file(chatFileKey).async("string");
                     })
                     .then(function(rawText) {
@@ -248,62 +212,106 @@
         function parseAndDisplayChat(rawText) {
             const container = document.getElementById('chat-container');
             container.innerHTML = ""; 
-            
-            const lines = rawText.split('\n');
             let chatPartnerName = "WhatsApp Chat"; 
 
-            lines.forEach(line => {
-                if (!line.trim()) return;
+            const regexMarker = /(?:^|\s|\[)(\d{1,4}\/\d{1,2}\/\d{1,4}),?\s+(\d{1,2}:\d{2}(?::\d{2})?\s*[A-Za-z]*)(?:\]?[\s\-:]+)/g;
+            
+            let matches = [];
+            let match;
+            while ((match = regexMarker.exec(rawText)) !== null) {
+                matches.push({
+                    index: match.index,
+                    date: match[1],
+                    time: match[2],
+                    fullLength: match[0].length
+                });
+            }
+
+            if (matches.length === 0) {
+                container.innerHTML = `<div class="system-msg">Error: Unsupported date/time format detected.</div>`;
+                return;
+            }
+
+            for (let i = 0; i < matches.length; i++) {
+                let current = matches[i];
+                let nextIndex = (i + 1 < matches.length) ? matches[i+1].index : rawText.length;
                 
-                const match = line.match(/^\[?(\d{2}\/\d{2}\/\d{2,4}),?\s(\d{1,2}:\d{2}(?::\d{2})?\s?[A-Za-z]*)\]?\s-\s([^:]+):\s(.*)$/) ||
-                              line.match(/^\[?(\d{2}\/\d{2}\/\d{2,4}),?\s(\d{1,2}:\d{2}(?::\d{2})?\s?[A-Za-z]*)\]?\s([^:]+):\s(.*)$/) ||
-                              line.match(/^([^:]+):\s(.*)$/);
+                let contentBlock = rawText.substring(current.index + current.fullLength, nextIndex).trim();
+                if (!contentBlock) continue;
 
-                if (match && match.length >= 3) {
-                    let time = match[2] || "";
-                    let sender = "";
-                    let message = "";
+                let sender = "System/Info";
+                let message = contentBlock;
 
-                    if(match.length === 3) {
-                        sender = match[1].trim();
-                        message = match[2].trim();
-                    } else {
-                        sender = match[3].trim();
-                        message = match[4].trim();
+                if (contentBlock.includes(':')) {
+                    let idx = contentBlock.indexOf(':');
+                    let potentialSender = contentBlock.substring(0, idx).trim();
+                    if (potentialSender.length < 40) {
+                        sender = potentialSender;
+                        message = contentBlock.substring(idx + 1).trim();
                     }
-                    
-                    const senderLower = sender.toLowerCase();
-                    const isOutgoing = senderLower.includes("noor") || senderLower.includes("alam");
-
-                    if (!isOutgoing && chatPartnerName === "WhatsApp Chat") {
-                        chatPartnerName = sender; 
-                    }
-                    
-                    const msgDiv = document.createElement('div');
-                    msgDiv.className = `msg ${isOutgoing ? 'outgoing' : 'incoming'}`;
-                    msgDiv.innerHTML = `<span class="sender-name">${sender}</span>${message}<span class="msg-time">${time}</span>`;
-                    container.appendChild(msgDiv);
-                } else {
-                    if (line.includes("encrypted") || line.includes("changed number") || line.includes("deleted") || line.includes("omitted")) {
-                        const sysDiv = document.createElement('div'); 
-                        sysDiv.className = 'system-msg'; 
-                        sysDiv.innerText = line;
-                        container.appendChild(sysDiv);
-                    } else {
-                        const lastMsg = container.lastChild;
-                        if (lastMsg && lastMsg.classList.contains('msg')) {
-                            const timeSpan = lastMsg.querySelector('.msg-time');
-                            lastMsg.insertBefore(document.createTextNode("\n" + line), timeSpan);
-                        }
+                } else if (contentBlock.includes('-')) {
+                    let idx = contentBlock.indexOf('-');
+                    let potentialSender = contentBlock.substring(0, idx).trim();
+                    if (potentialSender.length < 40) {
+                        sender = potentialSender;
+                        message = contentBlock.substring(idx + 1).trim();
                     }
                 }
-            });
+
+                const senderLower = sender.toLowerCase();
+                const messageLower = message.toLowerCase();
+                const isOutgoing = senderLower.includes("noor") || senderLower.includes("alam") || senderLower.includes("rehan");
+
+                // 1. SMART CALL BOX DETECTOR
+                const isCall = messageLower.includes("missed voice call") || 
+                               messageLower.includes("missed video call") || 
+                               messageLower.includes("voice call") || 
+                               messageLower.includes("video call") ||
+                               messageLower.includes("call started");
+
+                // 2. SMART SYSTEM FILTER 
+                const isSystemMessage = (message.includes("encrypted") || message.includes("omitted") || message.includes("changed number") || sender === "System/Info") && !isCall;
+                
+                if (!isOutgoing && !isSystemMessage && chatPartnerName === "WhatsApp Chat") {
+                    chatPartnerName = sender; 
+                }
+
+                // RENDERING DECISIONS
+                if (isCall) {
+                    // Render custom elegant call notification block
+                    const callDiv = document.createElement('div');
+                    callDiv.className = 'call-msg-box';
+                    let icon = messageLower.includes("video") ? "fa-video" : "fa-phone";
+                    callDiv.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${sender}: ${message} (${current.time})</span>`;
+                    container.appendChild(callDiv);
+                } 
+                else if (isSystemMessage) {
+                    const sysDiv = document.createElement('div');
+                    sysDiv.className = 'system-msg';
+                    sysDiv.innerText = message;
+                    container.appendChild(sysDiv);
+                } 
+                else {
+                    const msgDiv = document.createElement('div');
+                    msgDiv.className = `msg ${isOutgoing ? 'outgoing' : 'incoming'}`;
+                    
+                    // 3. WHATSAPP STYLE DELETED MESSAGE MODIFIER
+                    if (messageLower.includes("this message was deleted") || messageLower.includes("you deleted this message")) {
+                        message = `<span class="deleted-text"><i class="fa-solid fa-ban"></i> This message was deleted</span>`;
+                    }
+                    // 4. WHATSAPP STYLE IMAGE DETECTOR & BOX CREATOR
+                    else if (messageLower.includes(".jpg (file attached)") || messageLower.includes(".png (file attached)") || messageLower.includes("file attached")) {
+                        let fileNameClean = message.split('(')[0].trim();
+                        message = `<div class="image-placeholder-box"><i class="fa-solid fa-camera"></i> Image (${fileNameClean})</div>`;
+                    }
+
+                    msgDiv.innerHTML = `<span class="sender-name">${sender}</span>${message}<span class="msg-time">${current.time}</span>`;
+                    container.appendChild(msgDiv);
+                }
+            }
             
             document.getElementById('chat-title').innerText = chatPartnerName;
-
-            setTimeout(() => {
-                container.scrollTop = container.scrollHeight;
-            }, 200);
+            setTimeout(() => { container.scrollTop = container.scrollHeight; }, 200);
         }
 
         function resetChatData() {
@@ -315,7 +323,6 @@
             hasData = false;
         }
 
-        // System Print with English Loader
         function downloadPrintPDF() {
             const statusDiv = document.getElementById('status');
             const loader = document.getElementById('loading-screen');
@@ -326,13 +333,9 @@
                 return;
             }
             
-            // Show English Loader
             loader.style.display = "flex";
-            
             setTimeout(() => {
                 window.print();
-                
-                // Hide Loader once print window triggers
                 loader.style.display = "none";
                 statusDiv.innerText = "PDF converter dialog opened. 👍";
                 statusDiv.style.color = "#11998e";
@@ -340,5 +343,4 @@
         }
     </script>
 </body>
-          </html>
-          
+</html>
